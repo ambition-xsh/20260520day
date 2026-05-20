@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no, email=no, address=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a0a14" />
+  <title>520 · 只爱你</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{--rose:#ff4d6d;--blush:#ffb3c6;--gold:#ffd6a5;--night:#1a0a14;--glass:rgba(255,255,255,.08);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
+    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;background:var(--night);color:#fff;overflow-x:hidden;min-height:100dvh;padding-left:var(--safe-left);padding-right:var(--safe-right);touch-action:pan-y;overscroll-behavior-y:none}
+    #canvas-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+    .loader{position:fixed;inset:0;z-index:9999;padding-top:var(--safe-top);background:linear-gradient(135deg,#1a0a14,#3d1028,#1a0a14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;transition:opacity .8s,visibility .8s}
+    .loader.hide{opacity:0;visibility:hidden;pointer-events:none}
+    .loader-heart{position:relative;width:56px;height:56px;background:var(--rose);transform:rotate(-45deg);animation:loaderBeat .9s ease-in-out infinite;box-shadow:0 0 40px rgba(255,77,109,.6)}
+    .loader-heart::before,.loader-heart::after{content:"";position:absolute;width:56px;height:56px;background:var(--rose);border-radius:50%}
+    .loader-heart::before{top:-28px;left:0}.loader-heart::after{left:28px;top:0}
+    @keyframes loaderBeat{0%,100%{transform:rotate(-45deg) scale(1)}50%{transform:rotate(-45deg) scale(1.12)}}
+    .loader p{font-size:.9rem;color:var(--blush);letter-spacing:.25em}
+    #app{position:relative;z-index:1;padding-bottom:var(--safe-bottom)}
+    .hero{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(1.5rem + var(--safe-top)) 1.25rem calc(3.5rem + var(--safe-bottom));position:relative}
+    .hero-date{font-size:.8rem;letter-spacing:.35em;color:var(--gold);opacity:0;margin-bottom:.85rem}
+    .hero-title{font-size:2rem;font-weight:400;line-height:1.35;padding:0 .5rem;background:linear-gradient(120deg,#fff,var(--blush),var(--rose),var(--gold));background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;opacity:0}
+    .hero-sub{margin-top:1rem;font-size:1rem;line-height:1.75;color:rgba(255,255,255,.78);opacity:0;padding:0 .25rem}
+    .hero-whisper{margin-top:1.5rem;font-size:1.05rem;color:var(--blush);opacity:0;font-style:italic;min-height:1.6em;padding:0 .5rem}
+    .hero-whisper .cursor{display:inline-block;width:2px;height:1em;background:var(--rose);margin-left:2px;vertical-align:text-bottom;animation:blink .8s step-end infinite}
+    @keyframes blink{50%{opacity:0}}
+    .scroll-hint{position:absolute;bottom:calc(1.25rem + var(--safe-bottom));left:50%;transform:translateX(-50%);opacity:0;display:flex;flex-direction:column;align-items:center;gap:.45rem;color:rgba(255,255,255,.45);font-size:.72rem;letter-spacing:.15em}
+    .scroll-hint .arrow{width:18px;height:18px;border-right:2px solid var(--rose);border-bottom:2px solid var(--rose);transform:rotate(45deg);animation:bounceDown 1.5s ease-in-out infinite}
+    @keyframes bounceDown{0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translateY(6px)}}
+    .section{padding:2.5rem 1rem 3rem}
+    .section-label{font-size:.7rem;letter-spacing:.35em;color:var(--rose);margin-bottom:.6rem;opacity:0}
+    .section-title{font-size:1.5rem;margin-bottom:1.25rem;opacity:0}
+    .love-cards{display:flex;flex-direction:column;gap:.85rem}
+    .love-card{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,77,109,.22);border-radius:14px;padding:1.1rem 1.15rem;opacity:0;transform:translateY(24px)}
+    .love-card p{font-size:1rem;line-height:1.85;color:rgba(255,255,255,.92)}
+    .love-card .highlight{color:var(--blush)}
+    .gallery-wrap{padding:2rem .85rem 2.5rem;width:100%}
+    .gallery-title,.gallery-desc{text-align:center;opacity:0}
+    .gallery-title{font-size:1.45rem;margin-bottom:.4rem}
+    .gallery-desc{font-size:.85rem;color:rgba(255,255,255,.5);margin-bottom:1.1rem}
+    .grid-9{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1}
+    .grid-item{position:relative;overflow:hidden;border-radius:10px;-webkit-touch-callout:none;opacity:0;transform:scale(.85);touch-action:manipulation}
+    .grid-item::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(26,10,20,.75));pointer-events:none}
+    .grid-item img{width:100%;height:100%;object-fit:cover;display:block}
+    .grid-item .placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;font-size:.62rem;color:rgba(255,255,255,.75)}
+    .grid-item .placeholder svg{width:26%;opacity:.55}
+    .grid-item .caption{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:.58rem;color:var(--blush);z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+    .grid-item.active{animation:gridPulse .45s ease}
+    @keyframes gridPulse{0%{box-shadow:0 0 0 0 rgba(255,77,109,.55)}70%{box-shadow:0 0 0 10px rgba(255,77,109,0)}100%{box-shadow:none}}
+    .lightbox{position:fixed;inset:0;z-index:5000;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);background:rgba(10,5,8,.94);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;touch-action:none}
+    .lightbox.show{opacity:1;visibility:visible}
+    .lightbox img{max-width:96vw;max-height:75dvh;border-radius:10px;transform:scale(.92);transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+    .lightbox.show img{transform:scale(1)}
+    .lightbox-close{position:absolute;top:calc(.75rem + var(--safe-top));right:calc(.75rem + var(--safe-right));width:44px;height:44px;border:none;background:rgba(255,255,255,.12);color:#fff;border-radius:50%;font-size:1.35rem;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+    .forever{display:flex;flex-direction:column;align-items:center;padding:2.5rem 1.25rem 3rem;text-align:center}
+    .infinity-wrap{width:140px;height:70px;margin-bottom:1.5rem;opacity:0}
+    .infinity-wrap svg{width:100%;height:100%}
+    .infinity-path{fill:none;stroke:url(#gradInfinity);stroke-width:3;stroke-linecap:round;stroke-dasharray:320;stroke-dashoffset:320}
+    .two-hearts{display:flex;gap:1.75rem;margin-bottom:1.5rem;opacity:0}
+    .mini-heart{position:relative;width:32px;height:32px;background:var(--rose);transform:rotate(-45deg);animation:miniBeat 1.2s ease-in-out infinite}
+    .mini-heart:nth-child(2){animation-delay:.15s}
+    .mini-heart::before,.mini-heart::after{content:"";position:absolute;width:32px;height:32px;background:var(--rose);border-radius:50%}
+    .mini-heart::before{top:-16px;left:0}.mini-heart::after{left:16px;top:0}
+    @keyframes miniBeat{0%,100%{transform:rotate(-45deg) scale(1)}50%{transform:rotate(-45deg) scale(1.08)}}
+    .forever-title{font-size:1.75rem;margin-bottom:.85rem;opacity:0}
+    .forever-text{font-size:1rem;line-height:1.95;color:rgba(255,255,255,.82);opacity:0;padding:0 .25rem}
+    .vow-line{margin-top:1.5rem;font-size:1rem;line-height:1.7;color:var(--gold);opacity:0;padding:0 .5rem}
+    .flirt{padding:2rem 1rem calc(2.5rem + var(--safe-bottom));text-align:center}
+    .magnet-zone{position:relative;width:100%;max-width:340px;height:min(42vw,180px);min-height:150px;margin:1.5rem auto;border-radius:20px;background:linear-gradient(145deg,rgba(255,77,109,.18),rgba(201,24,74,.1));border:1px solid rgba(255,179,198,.3);display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0;touch-action:none;-webkit-user-select:none;user-select:none}
+    .magnet-zone p{font-size:1.05rem;color:var(--blush);transition:transform .12s ease-out;pointer-events:none;padding:0 1rem;text-align:center;line-height:1.5}
+    .kiss-marks{position:absolute;inset:0;pointer-events:none}
+    .kiss{position:absolute;font-size:1.35rem;animation:kissFloat 1.8s ease-out forwards}
+    @keyframes kissFloat{0%{opacity:0;transform:scale(.5)}15%{opacity:.95}100%{opacity:0;transform:scale(1.15) translateY(-50px)}}
+    .flirt-hint{font-size:.82rem;color:rgba(255,255,255,.45);margin-top:.65rem;opacity:0}
+    .ending{display:flex;flex-direction:column;align-items:center;padding:2rem 1rem calc(2.5rem + var(--safe-bottom));text-align:center}
+    .big-love{font-size:3.2rem;font-weight:300;opacity:0;text-shadow:0 0 50px rgba(255,77,109,.45)}
+    .signature{margin-top:1.25rem;font-size:.95rem;color:var(--blush);opacity:0}
+    .tap-heart-btn{margin-top:2rem;padding:1rem 2rem;min-height:48px;border:1px solid var(--rose);background:rgba(255,77,109,.08);color:var(--blush);border-radius:999px;font-size:1rem;letter-spacing:.1em;opacity:0;touch-action:manipulation;width:min(100%,320px)}
+    .tap-heart-btn:active{transform:scale(.97);background:rgba(255,77,109,.22)}
+    .float-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+    .floating-text{position:absolute;font-size:.7rem;color:rgba(255,179,198,.3);white-space:nowrap;animation:drift linear infinite}
+    @keyframes drift{0%{transform:translateY(100dvh);opacity:0}10%,90%{opacity:.5}100%{transform:translateY(-15dvh);opacity:0}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader"><div class="loader-heart"></div><p>为你打开...</p></div>
+  <canvas id="canvas-bg"></canvas>
+  <div class="float-layer" id="floatLayer"></div>
+  <div id="app">
+    <header class="hero">
+      <p class="hero-date">2026 · 05 · 20</p>
+      <h1 class="hero-title">老婆，520 快乐</h1>
+      <p class="hero-sub">这一天，和以后的每一天，都想让你知道——你有多重要</p>
+      <p class="hero-whisper"><span id="typewriter"></span><span class="cursor"></span></p>
+      <div class="scroll-hint"><span>上滑看看 ♥</span><div class="arrow"></div></div>
+    </header>
+    <section class="section" id="loveSection">
+      <p class="section-label">LOVE</p>
+      <h2 class="section-title">想对你说的话</h2>
+      <div class="love-cards"><div class="love-card" v-for="(line,i) in loveLines" :key="i"><p v-html="line"></p></div></div>
+    </section>
+    <section class="gallery-wrap" id="gallerySection">
+      <h2 class="gallery-title">我们的九宫格</h2>
+      <p class="gallery-desc">点一张，放大看更清楚</p>
+      <div class="grid-9">
+        <div v-for="(item,index) in photos" :key="index" class="grid-item" :class="{active:activeIndex===index}" @click="openLightbox(index)">
+          <img v-if="item.src" :src="item.src" :alt="item.caption" loading="lazy" decoding="async"/>
+          <div v-else class="placeholder" :style="{background:item.gradient}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>{{index+1}}</span></div>
+          <span class="caption">{{item.caption}}</span>
+        </div>
+      </div>
+    </section>
+    <div class="lightbox" :class="{show:lightboxOpen}" @click.self="closeLightbox" @touchmove.prevent>
+      <button type="button" class="lightbox-close" @click="closeLightbox" aria-label="关闭">×</button>
+      <img v-if="lightboxSrc" :src="lightboxSrc" alt="我们的回忆"/>
+    </div>
+    <section class="forever" id="foreverSection">
+      <div class="infinity-wrap"><svg viewBox="0 0 200 100"><defs><linearGradient id="gradInfinity" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#ff4d6d"/><stop offset="50%" stop-color="#ffb3c6"/><stop offset="100%" stop-color="#ffd6a5"/></linearGradient></defs><path class="infinity-path" d="M30,50 C30,25 55,25 70,50 C85,75 110,75 125,50 C140,25 165,25 165,50 C165,75 140,75 125,50 C110,25 85,25 70,50 C55,75 30,75 30,50 Z"/></svg></div>
+      <div class="two-hearts"><div class="mini-heart"></div><div class="mini-heart"></div></div>
+      <h2 class="forever-title">永不分离</h2>
+      <p class="forever-text">不管世界怎么变，我都想站在你这边。<br/>吵架会和好，距离会被想念填满，<br/>这辈子、下辈子，都想和你绑在一起。</p>
+      <p class="vow-line">「执子之手，与子偕老」——不是情话，是承诺。</p>
+    </section>
+    <section class="flirt" id="flirtSection">
+      <h2 class="section-title" style="opacity:1;margin-bottom:.5rem">再靠近一点点</h2>
+      <div class="magnet-zone" ref="magnetZone" @touchstart.prevent="onTouchStart" @touchmove.prevent="onTouchMove" @touchend="onTouchEnd" @click="onZoneTap">
+        <p ref="magnetText">手指按住拖动…想你了</p><div class="kiss-marks" ref="kissMarks"></div>
+      </div>
+      <p class="flirt-hint">轻轻点一下，会有小惊喜</p>
+    </section>
+    <footer class="ending">
+      <p class="big-love">我爱你</p>
+      <p class="signature">—— 你的老公 · 永远</p>
+      <button type="button" class="tap-heart-btn" @click="burstHearts">点我，收下一整屏的心</button>
+    </footer>
+  </div>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script>
+    const PHOTOS=["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg","7.jpg","8.jpg","9.jpg"];
+    const CAPTIONS=["景德镇","东湖","武功山","公园","最开心的笑","你的侧脸","我们的日常","我们的家","未来也要你"];
+    const GRADIENTS=["linear-gradient(135deg,#3d1028,#ff4d6d)","linear-gradient(135deg,#1a0a14,#c9184a)","linear-gradient(135deg,#2d1b2e,#ff758f)","linear-gradient(135deg,#1a1a2e,#e94560)","linear-gradient(135deg,#2c1810,#ff6b6b)","linear-gradient(135deg,#1f1c2c,#928dab)","linear-gradient(135deg,#3d1c02,#ff9a9e)","linear-gradient(135deg,#0f0c29,#ff4d6d)","linear-gradient(135deg,#200122,#6f0000)"];
+    const WHISPERS=["今晚…只想抱着你。","你一笑，我心就化了。","想亲亲你的额头。","你在，哪里都是家。","老婆，我好想你。"];
+    const FLOAT_WORDS=["想你","爱你","老婆","520","一辈子","抱抱","亲亲","永远"];
+    const LOVE_LINES=["遇见你之前，我不知道心动是什么形状；<span class='highlight'>遇见你之后，心里全是你的样子。</span>","你的小脾气、小任性，在我眼里都可爱得要命——<span class='highlight'>因为是你啊。</span>","想给你做饭、陪你散步、听你碎碎念，<span class='highlight'>想把所有温柔都留给你。</span>","520 不只是今天，<span class='highlight'>爱你，是每一天的默认设置。</span>"];
+    const IS_TOUCH="ontouchstart" in window||navigator.maxTouchPoints>0;
+    const{createApp,ref,onMounted}=Vue;
+    createApp({setup(){
+      const loveLines=LOVE_LINES;
+      const photos=PHOTOS.map((src,i)=>({src:src||null,caption:CAPTIONS[i],gradient:GRADIENTS[i]}));
+      const lightboxOpen=ref(false),lightboxSrc=ref(""),activeIndex=ref(-1);
+      const magnetZone=ref(null),magnetText=ref(null),kissMarks=ref(null);
+      let touchMoved=false;
+      function openLightbox(i){const p=photos[i];if(!p.src)return;activeIndex.value=i;lightboxSrc.value=p.src;lightboxOpen.value=true;document.body.style.overflow="hidden";setTimeout(()=>activeIndex.value=-1,450)}
+      function closeLightbox(){lightboxOpen.value=false;document.body.style.overflow=""}
+      function moveMagnet(cx,cy){const z=magnetZone.value,t=magnetText.value;if(!z||!t)return;const r=z.getBoundingClientRect();t.style.transform="translate("+((cx-r.left-r.width/2)*0.12)+"px,"+((cy-r.top-r.height/2)*0.12)+"px)"}
+      function resetMagnet(){const t=magnetText.value;if(t)t.style.transform="translate(0,0)"}
+      function onTouchStart(e){touchMoved=false;if(e.touches[0])moveMagnet(e.touches[0].clientX,e.touches[0].clientY)}
+      function onTouchMove(e){touchMoved=true;if(e.touches[0])moveMagnet(e.touches[0].clientX,e.touches[0].clientY)}
+      function onTouchEnd(e){if(!touchMoved&&e.changedTouches[0])spawnKissAt(e.changedTouches[0].clientX,e.changedTouches[0].clientY);setTimeout(resetMagnet,300)}
+      function onZoneTap(e){if(IS_TOUCH)return;moveMagnet(e.clientX,e.clientY);spawnKissAt(e.clientX,e.clientY)}
+      function spawnKissAt(x,y){const c=kissMarks.value,z=magnetZone.value;if(!c||!z)return;const r=z.getBoundingClientRect();const el=document.createElement("span");el.className="kiss";el.textContent=["\uD83D\uDC8B","\u2665","\uD83D\uDE18","\u2728"][Math.floor(Math.random()*4)];el.style.left=(x-r.left)+"px";el.style.top=(y-r.top)+"px";c.appendChild(el);setTimeout(()=>el.remove(),1800)}
+      function burstHearts(){for(let i=0;i<20;i++)setTimeout(spawnHeartBurst,i*45)}
+      onMounted(()=>{initCanvas();initFloatTexts();runIntro();initScrollAnimations();initTypewriter()});
+      return{loveLines,photos,lightboxOpen,lightboxSrc,activeIndex,magnetZone,magnetText,kissMarks,openLightbox,closeLightbox,onTouchStart,onTouchMove,onTouchEnd,onZoneTap,burstHearts};
+    }}).mount("#app");
+    function initTypewriter(){const el=document.getElementById("typewriter");let wi=0,ci=0,d=false;function tick(){const text=WHISPERS[wi];if(!d){el.textContent=text.slice(0,++ci);if(ci===text.length){setTimeout(()=>{d=true;tick()},2000);return}setTimeout(tick,85)}else{el.textContent=text.slice(0,--ci);if(ci===0){d=false;wi=(wi+1)%WHISPERS.length;setTimeout(tick,350);return}setTimeout(tick,45)}}setTimeout(tick,1000)}
+    function runIntro(){const tl=gsap.timeline({onComplete:()=>document.getElementById("loader").classList.add("hide")});tl.to(".loader p",{opacity:1,duration:.5}).to(".loader",{opacity:0,duration:.55,delay:.7}).to(".hero-date",{opacity:1,duration:.7},"-=0.15").fromTo(".hero-title",{opacity:0,y:32},{opacity:1,y:0,duration:.9,ease:"power3.out"},"-=0.35").fromTo(".hero-sub",{opacity:0,y:24},{opacity:1,y:0,duration:.75},"-=0.45").fromTo(".hero-whisper",{opacity:0},{opacity:1,duration:.55},"-=0.3").fromTo(".scroll-hint",{opacity:0,y:-8},{opacity:1,y:0,duration:.5},"-=0.2")}
+    function initScrollAnimations(){gsap.registerPlugin(ScrollTrigger);const st={start:"top 90%"};gsap.utils.toArray(".love-card").forEach((c,i)=>gsap.to(c,{scrollTrigger:{trigger:c,...st},opacity:1,y:0,duration:.65,delay:i*.07}));gsap.to(".section-label,.section-title",{scrollTrigger:{trigger:"#loveSection",...st},opacity:1,duration:.7,stagger:.12});gsap.to(".gallery-title,.gallery-desc",{scrollTrigger:{trigger:"#gallerySection",...st},opacity:1,duration:.7,stagger:.1});gsap.utils.toArray(".grid-item").forEach((item,i)=>gsap.to(item,{scrollTrigger:{trigger:"#gallerySection",start:"top 88%"},opacity:1,scale:1,duration:.45,delay:i*.05,ease:"back.out(1.3)"}));const ft=gsap.timeline({scrollTrigger:{trigger:"#foreverSection",start:"top 85%"}});ft.to(".infinity-wrap",{opacity:1,duration:.45}).to(".infinity-path",{strokeDashoffset:0,duration:1.8,ease:"power2.inOut"},"-=0.25").to(".two-hearts",{opacity:1,duration:.5},"-=0.9").to(".forever-title",{opacity:1,duration:.6},"-=0.45").to(".forever-text",{opacity:1,duration:.7},"-=0.35").to(".vow-line",{opacity:1,duration:.55},"-=0.3");gsap.to(".magnet-zone,.flirt-hint",{scrollTrigger:{trigger:"#flirtSection",start:"top 88%"},opacity:1,duration:.7,stagger:.15});gsap.to(".big-love,.signature,.tap-heart-btn",{scrollTrigger:{trigger:".ending",start:"top 88%"},opacity:1,duration:.85,stagger:.18});if(!matchMedia("(prefers-reduced-motion:reduce)").matches)gsap.to(".hero-title",{backgroundPosition:"200% center",duration:4,repeat:-1,ease:"none"})}
+    function initCanvas(){const canvas=document.getElementById("canvas-bg"),ctx=canvas.getContext("2d");const n=IS_TOUCH?45:70;let w,h,ps=[];function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}resize();addEventListener("resize",resize);function P(){this.reset()}P.prototype.reset=function(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+.6;this.sy=Math.random()*.35+.08;this.sx=(Math.random()-.5)*.15;this.a=Math.random()*.45+.12;this.h=Math.random()>.5?340:20};P.prototype.up=function(){this.y-=this.sy;this.x+=this.sx;if(this.y<-10){this.reset();this.y=h+10}};P.prototype.dr=function(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle="hsla("+this.h+",80%,70%,"+this.a+")";ctx.fill()};for(let i=0;i<n;i++)ps.push(new P());(function L(){ctx.clearRect(0,0,w,h);ps.forEach(p=>{p.up();p.dr()});requestAnimationFrame(L)})();function sp(x,y){const p=new P();p.x=x;p.y=y;p.size=2.5;p.a=.75;ps.push(p);if(ps.length>90)ps.shift()}if(IS_TOUCH)document.addEventListener("touchmove",e=>{if(e.touches[0]&&Math.random()>.9)sp(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})}
+    function initFloatTexts(){const layer=document.getElementById("floatLayer");for(let i=0;i<(IS_TOUCH?8:10);i++){const s=document.createElement("span");s.className="floating-text";s.textContent=FLOAT_WORDS[i%FLOAT_WORDS.length];s.style.left=Math.random()*100+"%";s.style.animationDuration=(14+Math.random()*8)+"s";s.style.animationDelay=Math.random()*6+"s";layer.appendChild(s)}}
+    function spawnHeartBurst(){const el=document.createElement("div");el.textContent="\u2665";el.style.cssText="position:fixed;z-index:9998;pointer-events:none;font-size:"+(16+Math.random()*18)+"px;color:hsl("+(330+Math.random()*30)+",90%,65%);left:"+(15+Math.random()*70)+"vw;top:100vh";document.body.appendChild(el);gsap.to(el,{y:-innerHeight-80,x:(Math.random()-.5)*160,opacity:0,rotation:Math.random()*360,duration:2,ease:"power1.out",onComplete:()=>el.remove()})}
+  </script>
+</body>
+</html>
