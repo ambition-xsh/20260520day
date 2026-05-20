@@ -85,6 +85,23 @@
     .float-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
     .floating-text{position:absolute;font-size:.7rem;color:rgba(255,179,198,.3);white-space:nowrap;animation:drift linear infinite}
     @keyframes drift{0%{transform:translateY(100dvh);opacity:0}10%,90%{opacity:.5}100%{transform:translateY(-15dvh);opacity:0}}
+    .music-btn{position:fixed;top:calc(.65rem + var(--safe-top));right:calc(.65rem + var(--safe-right));z-index:8000;width:44px;height:44px;border:1px solid rgba(255,179,198,.35);background:rgba(26,10,20,.75);backdrop-filter:blur(8px);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;opacity:0;transform:scale(.8);transition:opacity .4s,transform .4s,border-color .3s,box-shadow .3s}
+    .music-btn.visible{opacity:1;transform:scale(1)}
+    .music-btn.playing{border-color:rgba(255,77,109,.6);box-shadow:0 0 20px rgba(255,77,109,.35)}
+    .music-btn.pulse{animation:musicPulse 1.2s ease-in-out infinite}
+    @keyframes musicPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.45)}50%{box-shadow:0 0 0 10px rgba(255,77,109,0)}}
+    .music-btn .music-note{font-size:1.15rem;line-height:1;color:var(--blush)}
+    .music-btn .music-bars{display:none;align-items:flex-end;gap:3px;height:16px}
+    .music-btn.playing .music-note{display:none}
+    .music-btn.playing .music-bars{display:flex}
+    .music-bars i{display:block;width:3px;background:var(--rose);border-radius:2px;animation:musicBar .9s ease-in-out infinite}
+    .music-bars i:nth-child(1){height:8px;animation-delay:0s}
+    .music-bars i:nth-child(2){height:14px;animation-delay:.15s}
+    .music-bars i:nth-child(3){height:10px;animation-delay:.3s}
+    @keyframes musicBar{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+    .music-tip{position:fixed;top:calc(3.6rem + var(--safe-top));right:calc(.5rem + var(--safe-right));z-index:7999;max-width:140px;padding:.45rem .65rem;font-size:.68rem;line-height:1.4;color:var(--blush);background:rgba(26,10,20,.88);border:1px solid rgba(255,77,109,.25);border-radius:10px;opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;pointer-events:none}
+    .music-tip.show{opacity:1;transform:translateY(0)}
+    .music-tip.hide{opacity:0;visibility:hidden}
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   </style>
 </head>
@@ -92,6 +109,12 @@
   <div id="loader" class="loader"><div class="loader-heart"></div><p>小宝贝再等一等...</p></div>
   <canvas id="canvas-bg"></canvas>
   <div class="float-layer" id="floatLayer"></div>
+  <audio id="bgm" loop preload="auto" playsinline webkit-playsinline x5-playsinline></audio>
+  <button type="button" id="music-btn" class="music-btn" aria-label="background music" aria-pressed="false">
+    <span class="music-note">&#9835;</span>
+    <span class="music-bars"><i></i><i></i><i></i></span>
+  </button>
+  <div id="music-tip" class="music-tip"></div>
   <div id="app">
     <header class="hero">
       <p class="hero-date">2026 · 05 · 20</p>
@@ -150,6 +173,7 @@
     const WHISPERS=["今晚…只想抱着你。","你一笑，我心就化了。","想亲亲你的额头。","你在，哪里都是家。","老婆，我好想你。"];
     const FLOAT_WORDS=["想你","爱你","老婆","520","一辈子","抱抱","亲亲","永远"];
     const LOVE_LINES=["遇见你之前，我不知道心动是什么形状；<span class='highlight'>遇见你之后，心里全是你的样子。</span>","你的小脾气、小任性，在我眼里都可爱得要命——<span class='highlight'>因为是你啊。</span>","想给你做饭、陪你散步、听你碎碎念，<span class='highlight'>想把所有温柔都留给你。</span>","520 不只是今天，<span class='highlight'>爱你，是每一天的默认设置。</span>"];
+    const BGM_SRC="bgm.mp3";
     const IS_TOUCH="ontouchstart" in window||navigator.maxTouchPoints>0;
     const{createApp,ref,onMounted}=Vue;
     createApp({setup(){
@@ -168,11 +192,12 @@
       function onZoneTap(e){if(IS_TOUCH)return;moveMagnet(e.clientX,e.clientY);spawnKissAt(e.clientX,e.clientY)}
       function spawnKissAt(x,y){const c=kissMarks.value,z=magnetZone.value;if(!c||!z)return;const r=z.getBoundingClientRect();const el=document.createElement("span");el.className="kiss";el.textContent=["\uD83D\uDC8B","\u2665","\uD83D\uDE18","\u2728"][Math.floor(Math.random()*4)];el.style.left=(x-r.left)+"px";el.style.top=(y-r.top)+"px";c.appendChild(el);setTimeout(()=>el.remove(),1800)}
       function burstHearts(){for(let i=0;i<20;i++)setTimeout(spawnHeartBurst,i*45)}
-      onMounted(()=>{initCanvas();initFloatTexts();runIntro();initScrollAnimations();initTypewriter()});
+      onMounted(()=>{initCanvas();initFloatTexts();initBgm();runIntro();initScrollAnimations();initTypewriter()});
       return{loveLines,photos,lightboxOpen,lightboxSrc,activeIndex,magnetZone,magnetText,kissMarks,openLightbox,closeLightbox,onTouchStart,onTouchMove,onTouchEnd,onZoneTap,burstHearts};
     }}).mount("#app");
     function initTypewriter(){const el=document.getElementById("typewriter");let wi=0,ci=0,d=false;function tick(){const text=WHISPERS[wi];if(!d){el.textContent=text.slice(0,++ci);if(ci===text.length){setTimeout(()=>{d=true;tick()},2000);return}setTimeout(tick,85)}else{el.textContent=text.slice(0,--ci);if(ci===0){d=false;wi=(wi+1)%WHISPERS.length;setTimeout(tick,350);return}setTimeout(tick,45)}}setTimeout(tick,1000)}
-    function runIntro(){const tl=gsap.timeline({onComplete:()=>document.getElementById("loader").classList.add("hide")});tl.to(".loader p",{opacity:1,duration:.5}).to(".loader",{opacity:0,duration:.55,delay:.7}).to(".hero-date",{opacity:1,duration:.7},"-=0.15").fromTo(".hero-title",{opacity:0,y:32},{opacity:1,y:0,duration:.9,ease:"power3.out"},"-=0.35").fromTo(".hero-sub",{opacity:0,y:24},{opacity:1,y:0,duration:.75},"-=0.45").fromTo(".hero-whisper",{opacity:0},{opacity:1,duration:.55},"-=0.3").fromTo(".scroll-hint",{opacity:0,y:-8},{opacity:1,y:0,duration:.5},"-=0.2")}
+    function initBgm(){const audio=document.getElementById("bgm"),btn=document.getElementById("music-btn"),tip=document.getElementById("music-tip");if(!audio||!btn)return;audio.src=BGM_SRC;audio.volume=0.6;let playing=false;function setUI(on){playing=on;btn.classList.toggle("playing",on);btn.classList.toggle("pulse",!on);btn.setAttribute("aria-pressed",on?"true":"false");if(tip&&on)tip.classList.add("hide")}function playBgm(){return audio.play().then(()=>setUI(true)).catch(()=>setUI(false))}function pauseBgm(){audio.pause();setUI(false)}btn.addEventListener("click",function(e){e.stopPropagation();playing?pauseBgm():playBgm()});setTimeout(function(){if(tip&&!playing){tip.textContent="\u70b9\u53f3\u4e0a\u89d2\u266a\u653e\u9996\u6211\u4eec\u7684\u6b4c";tip.classList.add("show")}},2800);setTimeout(function(){if(tip)tip.classList.remove("show")},7000)}
+    function runIntro(){const tl=gsap.timeline({onComplete:function(){document.getElementById("loader").classList.add("hide");var mb=document.getElementById("music-btn");if(mb)mb.classList.add("visible")}});tl.to(".loader p",{opacity:1,duration:.5}).to(".loader",{opacity:0,duration:.55,delay:.7}).to(".hero-date",{opacity:1,duration:.7},"-=0.15").fromTo(".hero-title",{opacity:0,y:32},{opacity:1,y:0,duration:.9,ease:"power3.out"},"-=0.35").fromTo(".hero-sub",{opacity:0,y:24},{opacity:1,y:0,duration:.75},"-=0.45").fromTo(".hero-whisper",{opacity:0},{opacity:1,duration:.55},"-=0.3").fromTo(".scroll-hint",{opacity:0,y:-8},{opacity:1,y:0,duration:.5},"-=0.2")}
     function initScrollAnimations(){gsap.registerPlugin(ScrollTrigger);const st={start:"top 90%"};gsap.utils.toArray(".love-card").forEach((c,i)=>gsap.to(c,{scrollTrigger:{trigger:c,...st},opacity:1,y:0,duration:.65,delay:i*.07}));gsap.to(".section-label,.section-title",{scrollTrigger:{trigger:"#loveSection",...st},opacity:1,duration:.7,stagger:.12});gsap.to(".gallery-title,.gallery-desc",{scrollTrigger:{trigger:"#gallerySection",...st},opacity:1,duration:.7,stagger:.1});gsap.utils.toArray(".grid-item").forEach((item,i)=>gsap.to(item,{scrollTrigger:{trigger:"#gallerySection",start:"top 88%"},opacity:1,scale:1,duration:.45,delay:i*.05,ease:"back.out(1.3)"}));const ft=gsap.timeline({scrollTrigger:{trigger:"#foreverSection",start:"top 85%"}});ft.to(".infinity-wrap",{opacity:1,duration:.45}).to(".infinity-path",{strokeDashoffset:0,duration:1.8,ease:"power2.inOut"},"-=0.25").to(".two-hearts",{opacity:1,duration:.5},"-=0.9").to(".forever-title",{opacity:1,duration:.6},"-=0.45").to(".forever-text",{opacity:1,duration:.7},"-=0.35").to(".vow-line",{opacity:1,duration:.55},"-=0.3");gsap.to(".magnet-zone,.flirt-hint",{scrollTrigger:{trigger:"#flirtSection",start:"top 88%"},opacity:1,duration:.7,stagger:.15});gsap.to(".big-love,.signature,.tap-heart-btn",{scrollTrigger:{trigger:".ending",start:"top 88%"},opacity:1,duration:.85,stagger:.18});if(!matchMedia("(prefers-reduced-motion:reduce)").matches)gsap.to(".hero-title",{backgroundPosition:"200% center",duration:4,repeat:-1,ease:"none"})}
     function initCanvas(){const canvas=document.getElementById("canvas-bg"),ctx=canvas.getContext("2d");const n=IS_TOUCH?45:70;let w,h,ps=[];function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}resize();addEventListener("resize",resize);function P(){this.reset()}P.prototype.reset=function(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+.6;this.sy=Math.random()*.35+.08;this.sx=(Math.random()-.5)*.15;this.a=Math.random()*.45+.12;this.h=Math.random()>.5?340:20};P.prototype.up=function(){this.y-=this.sy;this.x+=this.sx;if(this.y<-10){this.reset();this.y=h+10}};P.prototype.dr=function(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle="hsla("+this.h+",80%,70%,"+this.a+")";ctx.fill()};for(let i=0;i<n;i++)ps.push(new P());(function L(){ctx.clearRect(0,0,w,h);ps.forEach(p=>{p.up();p.dr()});requestAnimationFrame(L)})();function sp(x,y){const p=new P();p.x=x;p.y=y;p.size=2.5;p.a=.75;ps.push(p);if(ps.length>90)ps.shift()}if(IS_TOUCH)document.addEventListener("touchmove",e=>{if(e.touches[0]&&Math.random()>.9)sp(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})}
     function initFloatTexts(){const layer=document.getElementById("floatLayer");for(let i=0;i<(IS_TOUCH?8:10);i++){const s=document.createElement("span");s.className="floating-text";s.textContent=FLOAT_WORDS[i%FLOAT_WORDS.length];s.style.left=Math.random()*100+"%";s.style.animationDuration=(14+Math.random()*8)+"s";s.style.animationDelay=Math.random()*6+"s";layer.appendChild(s)}}
